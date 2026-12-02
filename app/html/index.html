@@ -142,9 +142,9 @@
 									</h2>
 									<div>
 										<em>({{ shift.rota.name }}<template v-if="shift.title !== ''"> - {{ shift.title }}</template>)</em>
-										<template v-for="(volunteer, index) in shift.volunteers" :key="volunteer.id">
+										<template v-for="(volunteer_shift, index) in shift.volunteer_shifts" :key="volunteer_shift.id">
 											<template v-if="index > 0">,</template>
-											{{ volunteer.name }}
+											{{ volunteer_shift.volunteer.name }}
 										</template>
 									</div>
 								</template>
@@ -307,8 +307,8 @@
 								//If it has a matching outreach shift, keep looking
 								if (hasMatchingOutreach) continue;
 								//If we've got this far, it's a leader shift that's currently running, and not the outreach one...close enough!
-								if (shift.volunteers.length){
-									currentLeader = shift.volunteers[0].name;
+								if (shift.volunteer_shifts.length){
+									currentLeader = shift.volunteer_shifts[0].volunteer.name;
 									const startStr = moment(start).format("HH:mm");
 									const endStr = moment(end).format("HH:mm");
 									this.currentLeader = currentLeader;
