@@ -23,6 +23,11 @@ server {
 		proxy_ssl_server_name on;
 		proxy_pass https://www.3r.org.uk/stats/export_rotas.json;
 	}
+	location = /shift.json {
+		proxy_set_header Authorization "APIKEY ${THREERINGS_APIKEY}";
+		proxy_ssl_server_name on;
+		proxy_pass https://www.3r.org.uk/shift.json;
+	}
 	location = /wiki/branchcommsscreens/all_pages.json {
 		proxy_set_header Authorization "APIKEY ${THREERINGS_APIKEY}";
 		proxy_ssl_server_name on;

@@ -138,9 +138,10 @@
 								<template v-for="(shift, index) in shifts" :key="shift.id">
 									<h2 class="uk-h3 uk-margin-remove" v-if="index == 0 || shift.start_datetime != shifts[index -1].start_datetime || shift.duration != shifts[index -1].duration">
 										{{ formatTime(shift.start_datetime) }} to {{ formatTime(endTime(shift.start_datetime, shift.duration)) }}
+										<template v-if="shiftClosed(shift)"> (Closed)</template>
 									</h2>
 									<div>
-										<em>({{ shift.rota }}<template v-if="shift.title !== ''"> - {{ shift.title }}</template>)</em>
+										<em>({{ shift.rota.name }}<template v-if="shift.title !== ''"> - {{ shift.title }}</template>)</em>
 										<template v-for="(volunteer, index) in shift.volunteers" :key="volunteer.id">
 											<template v-if="index > 0">,</template>
 											{{ volunteer.name }}
@@ -184,17 +185,17 @@
 				data() {
 					return {
 						eventsError: null,
-						events: {},
+						events: [],
 						messagesError: null,
-						messages: {},
+						messages: [],
 						shiftsLoading: true,
 						shiftsError: null,
-						shifts: {},
-						currentLeader: {},
-						leaderTimes:{},
+						shifts: [],
+						currentLeader: '',
+						leaderTimes:'',
 						docLoading: true,
-						directorOnCall: {},
-						docTimes: {}
+						directorOnCall: '',
+						docTimes: null
 					}
 				},
 				created() {
@@ -244,14 +245,23 @@
 						}
 					},
 					async fetchShifts() {
+						const today = moment().startOf('day');
+						const start_date = today.format('YYYY-MM-DD');
+						const end_date = today.clone().add(1, 'day').format('YYYY-MM-DD');
 						try {
-							const response = await fetch('/stats/export_rotas.json', {
+							const response = await fetch(`/shift.json?start_date=${start_date}&end_date=${end_date}`, {
 								cache: "no-store"
 							});
 							if (!response.ok)
 								throw new Error(response.statusText);
 							const json = await response.json();
-							shifts = json['shifts'];
+							//Because of the way that /shift.json API includes the first shift of the next day if it starts at midnight,
+							//filter out anything that doesn't start today
+							const cutoff = today.clone().add(1, 'day');
+							let shifts = json['shifts'].filter(shift => {
+								const start = moment(shift.start_datetime.replace('Z', ''));
+								return start.isBefore(cutoff);
+							});
 							//Sort the JSON by time, then put leaders before day/night shift
 							const rolePriority = {
 								"Leader": 1,
@@ -264,14 +274,14 @@
 									return a.start_datetime.localeCompare(b.start_datetime);
 								}
 								//Then by role (the 'rota' field in the JSON)
-								return (rolePriority[a.rota] || 99) - (rolePriority[b.rota] || 99);
+								return (rolePriority[a.rota?.name] || 99) - (rolePriority[b.rota?.name] || 99);
 							});
 							//Iterate through shifts and remove any that we don't want to show. Currently limited to:
 							//Prison & Prison Leader: Shift time isn't correct, fudged to fit on 3rings rota properly
 							//DoC & Gap Filler: Only appear on Monday/Tuesday respectively, no point putting on a daily list. Might add as a separate section later on.
 							for (let i = 0; i < shifts.length; i++) {
-								rota = shifts[i].rota;
-								if (rota == 'Cardiff Prison' || rota == 'Prison Leader' || rota == 'Director on Call'|| rota == 'Gap Filler') {
+								let rota = shifts[i].rota;
+								if (rota?.name == 'Cardiff Prison' || rota?.name == 'Prison Leader' || rota?.name == 'Director on Call' || rota?.name == 'Gap Filler') {
 									shifts.splice(i, 1);
 									i--;
 								}
@@ -282,7 +292,7 @@
 							let currentLeader = null;
 							for (const shift of shifts) {
 								//Only consider leader shifts
-								if (shift.rota !== "Leader") continue;
+								if (shift.rota?.name !== "Leader") continue;
 								//Calculate the end time from the start + duration
 								const start = moment(shift.start_datetime.replace('Z', ''));
 								const end = start.clone().add(shift.duration, 'seconds');
@@ -290,7 +300,7 @@
 								if (!(start.isSameOrBefore(now) && end.isSameOrAfter(now))) continue;
 								//EDGE CASE ALERT: Cardiff Central Outreach leader slot - does this leader shift have a matching outreach shift?
 								const hasMatchingOutreach = shifts.some(other =>
-									other.rota === "Cardiff Central Outreach" &&
+									other.rota?.name === "Cardiff Central Outreach" &&
 									other.start_datetime === shift.start_datetime &&
 									other.duration === shift.duration
 								);
@@ -311,13 +321,20 @@
 								this.currentLeader = 'No shift'
 								this.leaderTimes = '(check 3rings)'
 							}
-							this.shifts = json['shifts']
+							this.shifts = shifts;
 							this.shiftsError = null;
 							this.shiftsLoading = false;
 						} catch (err) {
 							console.log(err);
 							this.shiftsError = "Unable to access shifts data feed.";
 						}
+					},
+					shiftClosed(shift) {
+						return this.shifts.some(other =>
+							other.start_datetime === shift.start_datetime &&
+							other.duration === shift.duration &&
+							other.closed_at !== null
+						);
 					},
 					async fetchDirector() {
 						try {							
@@ -329,12 +346,12 @@
 							if (!response.ok)
 							  throw new Error(response.statusText);
 							const json = await response.json();			
-							shifts = json['shifts'];
+							let shifts = json['shifts'];
 							//Iterate backwards through the shifts, until the first "Director on Call" rota field is encountered
 							let directorOnCall = null;
 							let docLength = null;
 							for (let i = shifts.length - 1; i >= 0; i--) {
-								if (shifts[i].rota === "Director on Call") {
+								if (shifts[i].rota?.name === "Director on Call") {
 									//EDGE CASE: If DoC shift doesn't start at midnight, it's almost certainly a single shift, but 
 									//revert to 'check 3Rings' to be on the safe side
 									const start = moment(shifts[i].start_datetime.replace('Z', ''));
