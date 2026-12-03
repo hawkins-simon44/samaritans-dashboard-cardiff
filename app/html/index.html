@@ -346,12 +346,12 @@
 							if (!response.ok)
 							  throw new Error(response.statusText);
 							const json = await response.json();			
-							let shifts = json['shifts'];
+							const shifts = json['shifts'];
 							//Iterate backwards through the shifts, until the first "Director on Call" rota field is encountered
 							let directorOnCall = null;
 							let docLength = null;
 							for (let i = shifts.length - 1; i >= 0; i--) {
-								if (shifts[i].rota?.name === "Director on Call") {
+								if (shifts[i].rota === "Director on Call") {
 									//EDGE CASE: If DoC shift doesn't start at midnight, it's almost certainly a single shift, but 
 									//revert to 'check 3Rings' to be on the safe side
 									const start = moment(shifts[i].start_datetime.replace('Z', ''));
