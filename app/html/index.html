@@ -277,11 +277,10 @@
 								return (rolePriority[a.rota?.name] || 99) - (rolePriority[b.rota?.name] || 99);
 							});
 							//Iterate through shifts and remove any that we don't want to show. Currently limited to:
-							//Prison & Prison Leader: Shift time isn't correct, fudged to fit on 3rings rota properly
-							//DoC & Gap Filler: Only appear on Monday/Tuesday respectively, no point putting on a daily list. Might add as a separate section later on.
+							//DoC & Gap Filler: Only appear on Monday/Tuesday respectively. DoC now added separately.
 							for (let i = 0; i < shifts.length; i++) {
 								let rota = shifts[i].rota;
-								if (rota?.name == 'Cardiff Prison' || rota?.name == 'Prison Leader' || rota?.name == 'Director on Call' || rota?.name == 'Gap Filler') {
+								if (rota?.name == 'Director on Call' || rota?.name == 'Gap Filler') {
 									shifts.splice(i, 1);
 									i--;
 								}
