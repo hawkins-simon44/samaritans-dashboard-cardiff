@@ -1,0 +1,27 @@
+# Local environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local Dockerfile (keep Dockerfile.template for balena)
+app/Dockerfile
+
+# Local Docker Compose overrides
+docker-compose.override.yml
+docker-compose.dev.yml
+
+# Windows files
+Thumbs.db
+Desktop.ini
+
+# macOS files (just in case)
+.DS_Store
+
+# Editor settings
+.vscode/
+.idea/
+
+# Temporary files
+*.log
+*.tmp
+*.bak
