@@ -265,14 +265,16 @@
 						docTimes: null
 					}
 				},
-				created() {
+				mounted() {
 					this.fetchData();
 					//Refresh the data every 'refreshIntervalInMinutes'
-					setInterval(this.fetchData, refreshIntervalInMinutes * 1000 * 60);
+					setInterval(() => {
+						this.fetchData();
+					}, refreshIntervalInMinutes * 1000 * 60);
 					//Switch between dashboard and weekly rota every refresh interval
 					setInterval(() => {
 						this.currentPage = (this.currentPage + 1) % 2;
-					}, 60000);
+					}, refreshIntervalInMinutes * 1000 * 60);
 				},
 				methods: {
 					fetchData() {
